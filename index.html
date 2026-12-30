@@ -13,7 +13,7 @@
 *{box-sizing:border-box;min-width:0;margin:0}
 body{font:16px/1.6 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--sand);word-break:keep-all;letter-spacing:-.015em;overflow-x:clip}
 .wrap{max-width:1320px;margin:auto;padding-inline:max(20px,3vw)}
-.lab{background:var(--sand);height:100dvh;min-height:560px}.lab .wrap{height:100%;display:flex;flex-direction:column;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.lab{background:var(--sand);height:100vh;height:100dvh;min-height:560px}.lab .wrap{height:100%;display:flex;flex-direction:column;padding-bottom:max(18px,env(safe-area-inset-bottom))}
 h1{font-size:clamp(28px,3.4vw,44px);line-height:1.2;letter-spacing:-.04em;padding-top:clamp(22px,3vw,40px)}
 .lab p.sub{color:var(--soft);margin-top:6px}
 .stages{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);gap:16px}
@@ -21,7 +21,7 @@ figure{position:relative;display:flex;flex-direction:column;min-height:0}
 .stage{flex:1;min-height:0;position:relative;overflow:hidden;cursor:grab;touch-action:none}.stage:active{cursor:grabbing}
 .stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
 figcaption{display:flex;align-items:baseline;gap:10px;justify-content:center;font-weight:700;font-size:22px;letter-spacing:-.03em}
-.msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);pointer-events:none}
+.msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);pointer-events:none;text-align:center;font-size:13px}.msg:has(img){display:flex;flex-direction:column}.msg img{flex:1;min-height:0;width:100%;object-fit:contain}
 .ctl{display:flex;align-items:center;gap:12px;width:100%;max-width:960px;margin:14px auto 0;flex-wrap:wrap;justify-content:center}
 .ctl label{flex:1 1 320px;display:flex;align-items:center;gap:12px;font-weight:700}
 input[type=range]{flex:1;height:44px;accent-color:var(--brown);cursor:pointer}
@@ -50,5 +50,5 @@ button[aria-pressed=true]{background:#fff}
 </div>
 </div></div>
 </main>
-<script type="module" src="lib/viewer.js"></script>
+<script type="module" src="lib/app.js?v=4"></script>
 </body></html>

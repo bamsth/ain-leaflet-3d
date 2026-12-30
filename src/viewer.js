@@ -1,8 +1,10 @@
-// 고친 뒤: npm i --no-save three@0.187.0 esbuild && npx esbuild src/viewer.js --bundle --minify --format=esm --outfile=lib/viewer.js
+// 고친 뒤: npm i --no-save three@0.187.0 esbuild && npx esbuild src/viewer.js --bundle --minify --format=esm --target=safari15 --outfile=lib/app.js
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
-const $=id=>document.getElementById(id),info=await (await fetch('assets/folds.json')).json(),N=info.steps;
+// 자료를 바꿔 올릴 때 index.html의 v 숫자를 올린다. 폰에 남은 이전 파일과 섞이면 화면이 빈다
+const V=new URL(import.meta.url).searchParams.get('v')||'0',small=matchMedia('(pointer:coarse),(max-width:760px)').matches;
+const $=id=>document.getElementById(id),info=await (await fetch('assets/folds.json?v='+V)).json(),N=info.steps;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const lerp=(a,b,t)=>a+(b-a)*t,at=(arr,t)=>{const f=t*N,i=Math.min(N-1,Math.floor(f));return lerp(arr[i],arr[i+1],f-i)};
 let t=0,goal=null,flip=0,flipGoal=0,up=0,upGoal=0,dirty=true,lead=0,side=false,st=[];
@@ -11,23 +13,30 @@ const both=(n,k)=>lerp(at(info[n].lie[k],t),at(info[n].up[k],t),soft(up));
 const tl=new THREE.TextureLoader(),gl=new GLTFLoader();
 // 통신이 잠깐 끊기면 다시 받는다
 const get=async(l,u,left=3)=>{try{return await l.loadAsync(u)}catch(e){if(!left)throw e;await new Promise(r=>setTimeout(r,500));return get(l,u,left-1)}};
+// 접힘 단계를 그래픽 장치에 통째로 올리지 않고 여기서 섞는다(폰에서 가볍고 안정적)
+function frames(o){const g=o.geometry,out={};for(const k of ['position','normal']){const b=g.attributes[k];b.setUsage(THREE.DynamicDrawUsage);
+  out[k]=[b.array.slice(),...g.morphAttributes[k].map(d=>d.array.map((v,i)=>v+b.array[i]))]}
+  g.morphAttributes={};o.morphTargetInfluences=undefined;o.morphTargetDictionary=undefined;return out}
+function blend(ms,mix){const on=mix.filter(m=>m[1]>0);for(const m of ms)for(const k of ['position','normal']){const at=m.geometry.attributes[k],a=at.array,F=m.userData.f[k];a.fill(0);
+  for(const [j,w] of on){const f=F[j];for(let i=0;i<a.length;i++)a[i]+=f[i]*w}at.needsUpdate=true}}
 async function stage(n){
   const el=$('s'+n),msg=Object.assign(document.createElement('div'),{className:'msg',textContent:'불러오는 중'});el.append(msg);
+  const still=()=>{el.querySelector('canvas')?.remove();msg.innerHTML=`<img src="assets/fold${n}-in-m.webp?v=${V}" alt="${n}단 안쪽 면"><p>3D가 열리지 않아 그림으로 보여 드립니다.</p>`;el.append(msg)};
   try{
     const r=new THREE.WebGLRenderer({antialias:true,alpha:true});
     r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;
     const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,1,.1,100);
     sc.add(new THREE.HemisphereLight(0xffffff,0xeee4da,2));
-    const sun=new THREE.DirectionalLight(0xfffaf4,1.35);sun.position.set(-3,6,-1.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+    const sun=new THREE.DirectionalLight(0xfffaf4,1.35);sun.position.set(-3,6,-1.5);sun.castShadow=true;sun.shadow.mapSize.setScalar(small?1024:2048);
     Object.assign(sun.shadow.camera,{left:-3.2,right:3.2,top:3.2,bottom:-3.2,near:1,far:14});sun.shadow.radius=5;sun.shadow.bias=-.0004;sun.shadow.normalBias=.012;sc.add(sun);
     const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({color:0x26302f,opacity:.3}));
     floor.rotation.x=-Math.PI/2;floor.position.y=-.004;floor.receiveShadow=true;sc.add(floor);
-    const [g,...tx]=await Promise.all([get(gl,`assets/fold${n}.glb`),...['in','out'].map(s=>get(tl,`assets/fold${n}-${s}.webp`))]);
+    const [g,...tx]=await Promise.all([get(gl,`assets/fold${n}.glb?v=${V}`),...['in','out'].map(s=>get(tl,`assets/fold${n}-${s}${small?'-m':''}.webp?v=${V}`))]);
     tx.forEach(x=>{x.colorSpace=THREE.SRGBColorSpace;x.flipY=false;x.anisotropy=r.capabilities.getMaxAnisotropy()});
     const tilt=new THREE.Group(),pivot=new THREE.Group(),meshes=[];pivot.add(g.scene);tilt.add(pivot);sc.add(tilt);
-    g.scene.traverse(o=>{if(!o.isMesh)return;meshes.push(o);o.castShadow=o.receiveShadow=true;o.frustumCulled=false;
+    g.scene.traverse(o=>{if(!o.isMesh)return;o.userData.f=frames(o);meshes.push(o);o.castShadow=o.receiveShadow=true;o.frustumCulled=false;
       const m=o.name.match(/in$|out$/);o.material=new THREE.MeshStandardMaterial({map:m?tx[m[0]==='in'?0:1]:null,color:m?0xffffff:0xeeeae4,roughness:.75,side:m?THREE.FrontSide:THREE.DoubleSide})});
-    el.append(r.domElement);msg.remove();
+    el.append(r.domElement);msg.remove();r.domElement.addEventListener('webglcontextlost',still);
     const oc=new OrbitControls(cam,r.domElement);oc.enableZoom=oc.enablePan=false;oc.enableDamping=!calm;oc.maxPolarAngle=1.5;
     oc.addEventListener('start',()=>lead=n);
     // 한쪽을 돌리면 다른 쪽도 같은 방향을 보게 한다
@@ -36,7 +45,7 @@ async function stage(n){
     const size=()=>{const w=el.clientWidth,h=el.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;dirty=true};new ResizeObserver(size).observe(el);size();
     return{n,home,oc,draw(){
       const f=t*N,i=Math.min(N-1,Math.floor(f)),k=f-i;
-      for(const m of meshes){const a=m.morphTargetInfluences;a.fill(0);const u=soft(up),put=(j,v)=>{if(j>0)a[j-1]+=v};put(i,(1-k)*(1-u));put(i+1,k*(1-u));put(N+1+i,(1-k)*u);put(N+2+i,k*u)}
+      const u0=soft(up);blend(meshes,[[i,(1-k)*(1-u0)],[i+1,k*(1-u0)],[N+1+i,(1-k)*u0],[N+2+i,k*u0]]);
       const h=both(n,'h'),q=soft(up)*Math.PI/2,f2=soft(flip)*Math.PI;g.scene.position.y=-h/2;pivot.rotation.z=f2;tilt.rotation.x=q;
       tilt.position.y=1.05*Math.sin(q)+Math.cos(q)*(h/2+Math.sin(f2)*.55*both(n,'w'));
       // 크기 비교가 아니라 모양을 보는 화면이라, 각자 칸에 꽉 차게 거리를 정한다
@@ -45,7 +54,7 @@ async function stage(n){
       // 세웠을 때는 빛이 보는 쪽을 따라와 뒷면도 밝게 보인다
       const az=oc.getAzimuthalAngle()*u,lx=lerp(-3,-1.3,u),lz=lerp(-1.5,5,u);sun.position.set(lx*Math.cos(az)+lz*Math.sin(az),lerp(6,5.5,u),lz*Math.cos(az)-lx*Math.sin(az));
       r.render(sc,cam);}};
-  }catch(e){console.error(e);msg.textContent='3D를 불러오지 못했습니다. 새로고침해 주세요.'}
+  }catch(e){console.error(e);still()}
 }
 st=(await Promise.all([stage(3),stage(4)])).filter(Boolean);
 const bar=$('t'),play=$('play');

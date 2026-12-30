@@ -14,4 +14,5 @@ for n in (3, 4):
         px = page.get_pixmap(dpi=250, clip=pymupdf.Rect(3 * MM, 3 * MM, r.width - 3 * MM, r.height - 3 * MM), colorspace=pymupdf.csRGB)
         img = Image.frombytes("RGB", (px.width, px.height), px.samples)
         img.save(out / f"fold{n}-{side}.webp", quality=86, method=6)
+        img.resize((2048, round(2048 * img.height / img.width)), Image.LANCZOS).save(out / f"fold{n}-{side}-m.webp", quality=86, method=6)  # 휴대폰용
         print(n, side, img.size)
