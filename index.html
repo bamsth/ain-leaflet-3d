@@ -9,79 +9,46 @@
 <style>
 @font-face{font-family:Pretendard;font-weight:400;src:url(lib/regular.woff2)}
 @font-face{font-family:Pretendard;font-weight:700;src:url(lib/bold.woff2)}
-:root{color-scheme:light;--ink:#231f20;--soft:#5b514b;--brown:#6f594b;--sand:#e6d8cb;--line:#d5c4b5}
+:root{color-scheme:light;--ink:#231f20;--soft:#453d38;--brown:#5a463a;--sand:#c3cccd;--line:#d5c4b5}
 *{box-sizing:border-box;min-width:0;margin:0}
-body{font:16px/1.6 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:#fff;word-break:keep-all;letter-spacing:-.015em;overflow-x:clip}
+body{font:16px/1.6 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--sand);word-break:keep-all;letter-spacing:-.015em;overflow-x:clip}
 .wrap{max-width:1320px;margin:auto;padding-inline:max(20px,3vw)}
-.lab{background:var(--sand);padding-bottom:22px}
+.lab{background:var(--sand);height:100dvh;min-height:560px}.lab .wrap{height:100%;display:flex;flex-direction:column;padding-bottom:max(18px,env(safe-area-inset-bottom))}
 h1{font-size:clamp(28px,3.4vw,44px);line-height:1.2;letter-spacing:-.04em;padding-top:clamp(22px,3vw,40px)}
 .lab p.sub{color:var(--soft);margin-top:6px}
-.stages{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-figure{position:relative}
-.stage{height:min(56vh,560px);min-height:300px;cursor:grab;touch-action:pan-y}.stage:active{cursor:grabbing}
-.stage canvas{display:block;width:100%!important;height:100%!important;touch-action:pan-y!important}
+.stages{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);gap:16px}
+figure{position:relative;display:flex;flex-direction:column;min-height:0}
+.stage{flex:1;min-height:0;position:relative;overflow:hidden;cursor:grab;touch-action:none}.stage:active{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
 figcaption{display:flex;align-items:baseline;gap:10px;justify-content:center;font-weight:700;font-size:22px;letter-spacing:-.03em}
-figcaption span{font-size:15px;font-weight:400;color:var(--soft);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);pointer-events:none}
-.ctl{display:flex;align-items:center;gap:12px;max-width:820px;margin:16px auto 0;flex-wrap:wrap;justify-content:center}
+.ctl{display:flex;align-items:center;gap:12px;width:100%;max-width:960px;margin:14px auto 0;flex-wrap:wrap;justify-content:center}
 .ctl label{flex:1 1 320px;display:flex;align-items:center;gap:12px;font-weight:700}
 input[type=range]{flex:1;height:44px;accent-color:var(--brown);cursor:pointer}
 button,.btn{font:inherit;font-weight:700;min-height:44px;padding:0 20px;border-radius:99px;border:1.5px solid var(--brown);background:transparent;color:var(--brown);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 button.main{background:var(--brown);color:#fff;min-width:104px;justify-content:center}
 button[aria-pressed=true]{background:#fff}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-section{padding-block:clamp(36px,5vw,68px)}
-h2{font-size:clamp(23px,2.4vw,32px);letter-spacing:-.035em;line-height:1.3;margin-bottom:20px}
-table{width:100%;border-collapse:collapse;border-top:2px solid var(--ink)}
-th,td{text-align:left;padding:13px 14px 13px 0;border-bottom:1px solid var(--line);vertical-align:top}
-thead th{font-size:20px}tbody th{color:var(--soft);font-weight:400;width:22%}td{width:39%}
-.desk{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.desk img{width:100%;height:auto;display:block;border-radius:14px;aspect-ratio:8/5;object-fit:cover}
-.desk figcaption{font-size:16px;margin-top:10px;justify-content:flex-start}
-.flat{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
-@media(max-width:760px){.stages,.desk{grid-template-columns:1fr}.stage{height:28vh;min-height:215px}.stages{gap:4px}figcaption{font-size:19px}.lab{padding-bottom:14px}.ctl{margin-top:6px;gap:4px 10px}.ctl label{flex-basis:100%;order:-1}tbody th{width:20%}td{width:40%}}
+.seg{display:flex;border:1.5px solid var(--brown);border-radius:99px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:0 18px}.seg button[aria-pressed=true]{background:var(--brown);color:#fff}
+@media(max-width:760px){.stages{grid-template-columns:1fr;grid-template-rows:1fr 1fr;gap:2px}h1{font-size:24px;padding-top:14px}.lab p.sub{font-size:14px;margin-top:2px}figcaption{font-size:17px}.ctl{margin-top:4px;gap:8px}.ctl label{flex-basis:100%;order:-1}.seg button{padding:0 14px}button.main{min-width:92px;padding:0 14px}}
 </style>
 </head><body>
 <main>
 <div class="lab"><div class="wrap">
 <h1>입원·퇴원 안내, 3단과 4단</h1>
-<p class="sub">막대를 움직이면 두 장이 함께 접히고 펴집니다. 종이를 옆으로 끌면 돌려 볼 수 있습니다.</p>
+<p class="sub">종이를 끌면 돌려 볼 수 있습니다.</p>
 <div class="stages">
-<figure><div class="stage" id="s3" role="img" aria-label="3단 접지 3D 모형"></div><figcaption>3단 <span id="w3"></span></figcaption></figure>
-<figure><div class="stage" id="s4" role="img" aria-label="4단 접지 3D 모형"></div><figcaption>4단 <span id="w4"></span></figcaption></figure>
+<figure><div class="stage" id="s3" role="img" aria-label="3단 접지 3D 모형"></div><figcaption>3단</figcaption></figure>
+<figure><div class="stage" id="s4" role="img" aria-label="4단 접지 3D 모형"></div><figcaption>4단</figcaption></figure>
 </div>
 <div class="ctl">
 <button class="main" id="play">펴 보기</button>
 <label for="t">접음 <input id="t" type="range" min="0" max="1000" value="0" aria-label="펼친 정도"> 펼침</label>
-<button id="flip" aria-pressed="false">뒤집기</button>
-<button id="home">처음으로</button>
+<div class="seg" role="group" aria-label="놓는 방법"><button id="lie" aria-pressed="true">눕히기</button><button id="up" aria-pressed="false">세우기</button></div>
+<div class="seg" role="group" aria-label="보는 면"><button id="front" aria-pressed="true">앞</button><button id="back" aria-pressed="false">뒤</button></div>
 </div>
 </div></div>
-<section class="wrap">
-<h2>무엇이 다른가</h2>
-<table>
-<thead><tr><th></th><th>3단</th><th>4단</th></tr></thead>
-<tbody>
-<tr><th>접은 크기</th><td>100×210mm</td><td>100×210mm</td></tr>
-<tr><th>펼친 크기</th><td>297×210mm (A4)</td><td>400×210mm</td></tr>
-<tr><th>접는 방식</th><td>오른쪽 칸을 안으로 넣고 표지로 덮습니다</td><td>병풍처럼 지그재그로 접습니다</td></tr>
-<tr><th>펴는 순서</th><td>표지를 열면 퇴원 후 관리가 먼저 보입니다</td><td>표지를 열고 옆으로 당기면 한 번에 펴집니다</td></tr>
-<tr><th>안쪽 면</th><td>면회, 안부 소식, 식사와 소지품</td><td>면회, 안부 소식, 식사와 소지품, 퇴원 후 식사</td></tr>
-<tr><th>바깥 면</th><td>표지, 퇴원 후 관리, 퇴원 후 식사와 약(연락처 포함)</td><td>표지, 약 먹이는 방법, 퇴원 후 관리, 연락처</td></tr>
-<tr><th>글자와 여백</th><td>뒷면 한 칸만 글자가 조금 작습니다</td><td>칸마다 여유가 있습니다</td></tr>
-</tbody></table>
-</section>
-<section class="wrap" style="padding-top:0">
-<h2>책상에 놓았을 때</h2>
-<div class="desk">
-<figure><img src="assets/desk3.webp" alt="접어서 눕힌 3단 안내지와 반쯤 펴서 세운 3단 안내지" loading="lazy" width="1600" height="1000"><figcaption>3단</figcaption></figure>
-<figure><img src="assets/desk4.webp" alt="접어서 눕힌 4단 안내지와 반쯤 펴서 세운 4단 안내지" loading="lazy" width="1600" height="1000"><figcaption>4단</figcaption></figure>
-</div>
-<div class="flat">
-<a class="btn" href="assets/fold3-in.webp">3단 안쪽 크게 보기</a><a class="btn" href="assets/fold3-out.webp">3단 바깥쪽 크게 보기</a>
-<a class="btn" href="assets/fold4-in.webp">4단 안쪽 크게 보기</a><a class="btn" href="assets/fold4-out.webp">4단 바깥쪽 크게 보기</a>
-</div>
-</section>
 </main>
 <script type="module" src="lib/viewer.js"></script>
 </body></html>

@@ -26,7 +26,15 @@ def angles(n, t):
     return [mix(180, REST, t / .48), pull, pull]
 
 
-def profile(n, ang):
+def standing(n, t):
+    """세워서 펴는 동작: (접는 각도, 전체 회전). 다 펴도 서 있을 만큼은 꺾어 둔다"""
+    if n == 3:
+        return [mix(180, 32, t / .58), mix(180, 32, (t - .42) / .58)], 0
+    a = mix(180, 36, (t - .16) / .84)
+    return [mix(180, 36, t / .84), a, a], math.radians(a / 2) * ease((180 - a) / 125)
+
+
+def profile(n, ang, rot=0):
     """단면: [(s, x, z, 진행각)]. 바닥 칸을 z=0에 두고 양쪽으로 적분한다"""
     sp = SPEC[n]
     edge = [0]
@@ -46,7 +54,7 @@ def profile(n, ang):
             tot += sign * math.radians(ang[i]) * max(0, min(b, hi) - max(a, lo)) / w
         return tot
     mid = edge[sp["base"]] + sp["widths"][sp["base"]] / 2
-    phi = [turn(mid, v) if v > mid else -turn(v, mid) for v in s]
+    phi = [rot + (turn(mid, v) if v > mid else -turn(v, mid)) for v in s]
     k0 = max(i for i, v in enumerate(s) if v <= mid)
     x, z = [0] * len(s), [0] * len(s)
     x[k0] = s[k0]
@@ -124,17 +132,20 @@ def leaflet(n, profs, tex):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 info = {}
 for n in SPEC:
-    profs = [profile(n, angles(n, j / STEPS)) for j in range(STEPS + 1)]
+    lie = [profile(n, angles(n, j / STEPS)) for j in range(STEPS + 1)]
+    up = [profile(n, *standing(n, j / STEPS)) for j in range(STEPS + 1)]
+    profs = lie + up  # 셰이프 키: 0~48 눕혀서, 49~97 세워서
     obs = leaflet(n, profs, False)
     bpy.ops.object.select_all(action="DESELECT")
     for o in obs:
         o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(A / f"fold{n}.glb"), use_selection=True, export_format="GLB", export_morph=True, export_morph_normal=True, export_animations=False)
-    info[n] = {"w": [round((max(p[1] for p in q) - min(p[1] for p in q)) / 100, 4) for q in profs], "h": [round(max(p[2] for p in q) / 100, 4) for q in profs]}
+    size = lambda qs: {"w": [round((max(p[1] for p in q) - min(p[1] for p in q)) / 100, 4) for q in qs], "h": [round(max(p[2] for p in q) / 100, 4) for q in qs]}
+    info[n] = {"lie": size(lie), "up": size(up)}
     for o in obs:
         bpy.data.objects.remove(o)
 (A / "folds.json").write_text(json.dumps({"steps": STEPS, **info}))
-print("folded(mm)", {n: (i["w"][0] * 100, i["h"][0] * 100) for n, i in info.items()}, "open", {n: i["w"][-1] * 100 for n, i in info.items()})
+print("folded(mm)", {n: i["lie"]["w"][0] for n, i in info.items()}, "open", {n: (i["lie"]["w"][-1], i["up"]["w"][-1]) for n, i in info.items()})
 if "glb" in sys.argv:
     sys.exit()
 
